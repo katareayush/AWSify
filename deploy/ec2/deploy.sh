@@ -4,8 +4,8 @@ set -euo pipefail
 
 service="${1:-}"
 case "$service" in
-  awsify|scrolt-web|scrolt-api) ;;
-  *) echo "usage: deploy.sh {awsify|scrolt-web|scrolt-api}" >&2; exit 2 ;;
+  awsify|scrolt-api) ;;
+  *) echo "usage: deploy.sh {awsify|scrolt-api}" >&2; exit 2 ;;
 esac
 
 exec 9>/opt/stack/deploy.lock
@@ -67,11 +67,6 @@ case "$service" in
     release_service awsify-api http://127.0.0.1:4000/v1/health awsify-api:live
     release_service awsify-web http://127.0.0.1:3000/ awsify-web:live
     release_service awsify-worker '' awsify-worker:live
-    ;;
-  scrolt-web)
-    GIT_SSH_COMMAND='ssh -i /home/ubuntu/.ssh/scrolt_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes' \
-      update_repo /opt/scrolt/frontend
-    release_service scrolt-web http://127.0.0.1:3000/ scrolt-frontend:live
     ;;
   scrolt-api)
     update_repo /opt/scrolt/backend

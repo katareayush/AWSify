@@ -78,22 +78,6 @@ services:
     networks: [edge]
     logging: *default-logging
 
-  scrolt-web:
-    build:
-      context: /opt/scrolt/frontend
-      args:
-        NEXT_PUBLIC_API_URL: https://api.scrolt.com
-    image: scrolt-frontend:live
-    restart: unless-stopped
-    env_file: /opt/stack/scrolt.env
-    environment:
-      PORT: 3000
-      HOSTNAME: 0.0.0.0
-      AUTH_URL: https://scrolt.com
-      AUTH_TRUST_HOST: "true"
-    networks: [edge]
-    logging: *default-logging
-
   scrolt-api:
     build:
       context: /opt/scrolt/backend
