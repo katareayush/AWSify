@@ -1,0 +1,107 @@
+name: product-stack
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redis-data:/data]
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  awsify-web:
+    build:
+      context: /opt/awsify/repo
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://api-awsify.katareayush.com/v1
+    image: awsify-web:live
+    restart: unless-stopped
+    env_file: /opt/stack/awsify.env
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    networks: [edge]
+
+  awsify-api:
+    build:
+      context: /opt/awsify/repo
+      dockerfile: apps/api/Dockerfile
+    image: awsify-api:live
+    restart: unless-stopped
+    env_file: /opt/stack/awsify.env
+    environment:
+      PORT: 4000
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [edge]
+
+  awsify-worker:
+    build:
+      context: /opt/awsify/repo
+      dockerfile: apps/worker/Dockerfile
+    image: awsify-worker:live
+    restart: unless-stopped
+    env_file: /opt/stack/awsify.env
+    environment:
+      AWSIFY_PULUMI_STATE_DIR: /root/.pulumi/awsify-state
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - pulumi-state:/root/.pulumi
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [edge]
+
+  scrolt-web:
+    build:
+      context: /opt/scrolt/frontend
+      args:
+        NEXT_PUBLIC_API_URL: https://api.scrolt.com
+    image: scrolt-frontend:live
+    restart: unless-stopped
+    env_file: /opt/stack/scrolt.env
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      AUTH_URL: https://scrolt.com
+      AUTH_TRUST_HOST: "true"
+    networks: [edge]
+
+  scrolt-api:
+    build:
+      context: /opt/scrolt/backend
+    image: scrolt-backend:live
+    restart: unless-stopped
+    env_file: /opt/stack/scrolt.env
+    environment:
+      PORT: 4000
+      NODE_ENV: production
+      CORS_ORIGINS: https://scrolt.com
+    networks: [edge]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+
+networks:
+  edge:
+
+volumes:
+  redis-data:
+  pulumi-state:
+  caddy-data:
+  caddy-config:

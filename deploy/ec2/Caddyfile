@@ -1,0 +1,19 @@
+scrolt.com {
+    encode zstd gzip
+    reverse_proxy scrolt-web:3000
+}
+
+api.scrolt.com {
+    encode zstd gzip
+    reverse_proxy scrolt-api:4000
+}
+
+awsify.katareayush.com {
+    encode zstd gzip
+    reverse_proxy awsify-web:3000
+}
+
+api-awsify.katareayush.com {
+    encode zstd gzip
+    reverse_proxy awsify-api:4000
+}
