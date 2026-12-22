@@ -1,5 +1,11 @@
 name: product-stack
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   redis:
     image: redis:7-alpine
@@ -7,6 +13,7 @@ services:
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     volumes: [redis-data:/data]
     networks: [edge]
+    logging: *default-logging
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -26,6 +33,12 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
     networks: [edge]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   awsify-api:
     build:
@@ -40,6 +53,12 @@ services:
       redis:
         condition: service_healthy
     networks: [edge]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   awsify-worker:
     build:
@@ -57,6 +76,7 @@ services:
       redis:
         condition: service_healthy
     networks: [edge]
+    logging: *default-logging
 
   scrolt-web:
     build:
@@ -72,6 +92,7 @@ services:
       AUTH_URL: https://scrolt.com
       AUTH_TRUST_HOST: "true"
     networks: [edge]
+    logging: *default-logging
 
   scrolt-api:
     build:
@@ -84,6 +105,7 @@ services:
       NODE_ENV: production
       CORS_ORIGINS: https://scrolt.com
     networks: [edge]
+    logging: *default-logging
 
   caddy:
     image: caddy:2-alpine
@@ -96,6 +118,7 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     networks: [edge]
+    logging: *default-logging
 
 networks:
   edge:
